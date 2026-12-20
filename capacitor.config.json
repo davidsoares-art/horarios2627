@@ -1,0 +1,8 @@
+{
+  "appId": "pt.aejb.horarios",
+  "appName": "Horários",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#ffffff"
+  }
+}

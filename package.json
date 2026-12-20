@@ -1,0 +1,14 @@
+{
+  "name": "horarios-2026-27",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Horários 2026/27 - app Android (Capacitor)",
+  "dependencies": {
+    "@capacitor/android": "6.2.4",
+    "@capacitor/core": "6.2.4"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "3.0.5",
+    "@capacitor/cli": "6.2.4"
+  }
+}
