@@ -1,0 +1,85 @@
+name: Gerar APK
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Obter o código
+        uses: actions/checkout@v5
+
+      - name: Instalar Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Instalar Java 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Instalar o Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Mostrar os ficheiros do repositório
+        run: ls -la
+
+      - name: Instalar dependências
+        run: npm install --no-audit --no-fund
+
+      - name: Criar o projeto Android
+        run: |
+          rm -rf android
+          npx cap add android
+
+      - name: Ícone e ecrã de arranque
+        run: npx capacitor-assets generate --android
+        continue-on-error: true
+
+      - name: Copiar a app para o Android
+        run: npx cap sync android
+
+      - name: Número de versão
+        run: |
+          sed -i "s/versionCode 1$/versionCode ${{ github.run_number }}/" android/app/build.gradle
+          sed -i "s/versionName \"1.0\"/versionName \"1.0.${{ github.run_number }}\"/" android/app/build.gradle
+          grep -n "versionCode\|versionName" android/app/build.gradle
+
+      - name: Chave de assinatura fixa (para as atualizações instalarem por cima)
+        run: |
+          mkdir -p ~/.android
+          cp keystore/debug.keystore ~/.android/debug.keystore
+
+      - name: Compilar o APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Dar nome ao APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk Horarios-2026-27-v${{ github.run_number }}.apk
+
+      - name: Guardar o APK no separador Actions
+        uses: actions/upload-artifact@v5
+        with:
+          name: Horarios-APK-v${{ github.run_number }}
+          path: Horarios-2026-27-v${{ github.run_number }}.apk
+
+      - name: Publicar o APK nos Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: Horários 2026/27 — versão ${{ github.run_number }}
+          body: APK gerado automaticamente. Descarrega o ficheiro .apk no telemóvel e instala.
+          files: Horarios-2026-27-v${{ github.run_number }}.apk
